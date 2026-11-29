@@ -12,7 +12,8 @@ Bu klasörde ACCESS-CP adlı Erasmus+ projesinin statik web sitesi var. Site ba�
 
 - Site bağımlılıksız çalışır: `npm install` gerekmez, yalnızca Node.js 18+ yeterlidir.
 - `node scripts/build.mjs` komutu `content/` klasöründeki paylaşımları okuyup yayınlanacak siteyi `dist/` içine üretir. `dist/` depoya girmez (`.gitignore` içinde).
-- `.github/workflows/yayinla.yml` her gönderimde (push) ve 3 saatte bir çalışır: Instagram ve Facebook'tan yeni paylaşımları çeker, siteyi derler ve GitHub Pages'e yayınlar. Bu dosya hazırdır, değiştirme.
+- Paylaşımlar `content/posts/` içindeki JSON dosyalarından ve `content/media/` içindeki görsellerden gelir; sayfa bu dosyalar düzenlenerek güncellenir.
+- `.github/workflows/yayinla.yml` her gönderimde (push) siteyi derleyip GitHub Pages'e yayınlar. Bu dosya hazırdır, değiştirme.
 - Ayrıntılı açıklama `README.md` içinde. Takıldığın yerde önce onu oku.
 - Bu bilgisayarda Git kurulu ama büyük olasılıkla GitHub'a giriş yapılmamış.
 
@@ -31,12 +32,13 @@ Bu klasörde ACCESS-CP adlı Erasmus+ projesinin statik web sitesi var. Site ba�
 
 ## Instagram ve Facebook otomatik çekme (isteğe bağlı, en sonda)
 
-Sitenin yayına girmesi için bu adım gerekli değil. Yukarıdakiler bitince bana "Meta anahtarını şimdi tanımlamak ister misiniz?" diye sor. Evet dersem:
+Sitenin yayına girmesi için bu adım gerekli değil ve şu an kapalı; paylaşımları JSON dosyalarıyla elle ekliyoruz. Ben açıkça istemedikçe bu bölümü uygulama ve sorma. İstersem:
 
-- Anahtarın nasıl alınacağı `README.md` içindeki "Instagram ve Facebook otomatik çekme" bölümünde yazıyor; bana o adımları sırayla anlat.
+- Ön koşul: Instagram hesabı Profesyonel olmalı ve Facebook Sayfasına bağlı olmalı; kişisel hesapla anahtar alınamaz.
+- Anahtarın nasıl alınacağı `README.md` içindeki "İsteğe bağlı: Instagram ve Facebook otomatik çekme" bölümünde yazıyor; bana o adımları sırayla anlat.
 - Üç gizli değeri ben kendi terminalimde gireceğim: `gh secret set META_PAGE_TOKEN`, `gh secret set FB_PAGE_ID`, `gh secret set IG_USER_ID`. Bu komutlar değeri gizli olarak sorar.
 - Anahtarın değerini benden sohbete yazmamı isteme, bir dosyaya kaydetme, komut satırına açık yazma ve hiçbir çıktıda gösterme.
-- Değerler girildikten sonra `gh workflow run yayinla.yml` ile akışı çalıştır ve çekme adımının çıktısını bana özetle.
+- Değerler girildikten sonra `.github/workflows/yayinla.yml` içindeki `schedule:` ve `- cron:` satırlarının başındaki `#` işaretlerini kaldır (bu, o dosyada izin verdiğim tek değişiklik), gönder, `gh workflow run yayinla.yml` ile akışı çalıştır ve çekme adımının çıktısını bana özetle.
 
 ## Sınırlar
 
@@ -49,4 +51,4 @@ Sitenin yayına girmesi için bu adım gerekli değil. Yukarıdakiler bitince ba
 
 - Sitenin adresi ve deponun adresi.
 - Hangi adımların tamamlandığı, hangilerinin beni beklediği.
-- Günlük kullanım için kısa not: LinkedIn veya X paylaşımı eklemek için görsel `content/media/` içine konur, `content/posts/_sablon.json` kopyalanıp doldurulur ve `yayinla.cmd` dosyasına çift tıklanır.
+- Günlük kullanım için kısa not: paylaşım eklemek için görsel `content/media/` içine konur, `content/posts/_sablon.json` kopyalanıp doldurulur; `onizle.cmd` ile sonuç tarayıcıda görülür, `yayinla.cmd` ile yayınlanır.

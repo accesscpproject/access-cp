@@ -6,6 +6,7 @@
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
     "fetch": "node scripts/fetch-social.mjs",
+    "onizle": "node scripts/preview.mjs",
     "yayinla": "node scripts/publish.mjs"
   },
   "engines": {

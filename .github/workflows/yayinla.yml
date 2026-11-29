@@ -3,10 +3,13 @@ name: Siteyi derle ve yayınla
 on:
   push:
     branches: [main]
-  schedule:
-    # 3 saatte bir Instagram ve Facebook'u kontrol eder (saatler UTC).
-    - cron: "17 */3 * * *"
   workflow_dispatch:
+  # Paylaşımlar content/ klasöründeki JSON dosyalarından gelir; site her
+  # gönderimde (push) yeniden yayınlanır. Instagram ve Facebook'un kendiliğinden
+  # çekilmesi istenirse (Meta anahtarı tanımlandıktan sonra) aşağıdaki iki
+  # satırın başındaki # işaretleri kaldırılır: 3 saatte bir kontrol eder.
+  # schedule:
+  #   - cron: "17 */3 * * *"
 
 permissions:
   contents: write

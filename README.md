@@ -16,22 +16,17 @@ content/site.json     ─┘
 ```
 
 - Her paylaşım `content/posts/` içinde **bir JSON dosyasıdır**; görseli `content/media/` içindedir.
+- Sayfayı güncellemek için bu dosyaları düzenlemek, eklemek veya silmek yeterlidir. Dört platform (Instagram, Facebook, X, LinkedIn) aynı şekilde eklenir.
 - `scripts/build.mjs` bu klasörü doğrular ve yayınlanacak siteyi `dist/` içine üretir.
 - Depoya her gönderimde (push) GitHub Actions siteyi kendiliğinden derleyip yayınlar.
-- Aynı iş akışı 3 saatte bir Instagram ve Facebook'u kontrol eder; yeni paylaşım varsa JSON'unu ve görselini kendisi ekler.
 
-| Platform | Siteye nasıl gelir |
-|---|---|
-| Instagram | Otomatik (Meta anahtarı tanımlandıktan sonra) |
-| Facebook | Otomatik (Meta anahtarı tanımlandıktan sonra) |
-| LinkedIn | Elle: klasöre bir JSON bırakılır |
-| X | Elle: klasöre bir JSON bırakılır |
-
-LinkedIn, şirket sayfası paylaşımlarını okumak için başvuru ve inceleme gerektiren bir API kullanır; X'te okuma ücretlidir. Bu yüzden ikisi elle eklenir.
+Instagram ve Facebook paylaşımlarının kendiliğinden çekilmesi isteğe bağlıdır ve kapalı gelir; bkz. en alttaki "İsteğe bağlı" bölümü.
 
 ---
 
-## Elle paylaşım ekleme (LinkedIn, X veya herhangi biri)
+## Sayfayı güncelleme
+
+**Yeni paylaşım eklemek**
 
 1. Görseli `content/media/` klasörüne koyun.
 2. `content/posts/_sablon.json` dosyasını kopyalayın, adını `2026-01-15-linkedin-kisa-ad.json` gibi verin ve doldurun:
@@ -49,7 +44,16 @@ LinkedIn, şirket sayfası paylaşımlarını okumak için başvuru ve inceleme 
 }
 ```
 
-3. `yayinla.cmd` dosyasına çift tıklayın.
+3. `onizle.cmd` dosyasına çift tıklayıp sonucu tarayıcıda görün. Pencere açık kaldıkça, dosyalarda yaptığınız her değişiklik tarayıcıda sayfayı yenileyince (F5) görünür. Bir dosyada hata varsa sayfa hangi dosyada ne olduğunu gösterir.
+4. Beğendiyseniz `yayinla.cmd` dosyasına çift tıklayın.
+
+**Var olan paylaşımı düzeltmek:** ilgili JSON dosyasını açıp metni, bağlantıyı veya görsel adını değiştirin; sonra yine `onizle.cmd` ve `yayinla.cmd`.
+
+**Paylaşımı kaldırmak:** JSON dosyasını silin ya da içine `"draft": true` yazın.
+
+**Hesap bağlantılarını değiştirmek:** `content/site.json` dosyasını düzenleyin.
+
+**Bilgisayar olmadan (GitHub sitesi üzerinden):** depoda `content/media/` içine görseli yükleyin (Add file → Upload files), `content/posts/` içinde yeni dosya oluşturun veya var olanı kalem simgesiyle düzenleyin ve "Commit changes" deyin. Site birkaç dakika içinde kendiliğinden güncellenir.
 
 | Alan | Zorunlu | Açıklama |
 |---|---|---|
@@ -70,12 +74,13 @@ Adı `_` ile başlayan dosyalar yok sayılır. Hatalı bir dosya varsa derleme d
 
 | Komut | Ne yapar |
 |---|---|
+| `onizle.cmd` (çift tık) | Derler, tarayıcıda açar, her yenilemede (F5) yeniden derler; hiçbir şey yayınlamaz |
 | `yayinla.cmd` (çift tık) | Doğrular, kaydeder, GitHub'a gönderir |
 | `npm run check` | Yalnızca içeriği doğrular |
 | `npm run build` | Siteyi `dist/` içine derler |
 | `npm run fetch` | Instagram/Facebook'u şimdi kontrol eder (anahtar gerekir) |
 
-Yerelde önizleme için `npm run build` sonrası `dist/index.html` dosyasını açın. Kök klasördeki `index.html` kaynak dosyadır; paylaşım verisi derleme sırasında eklendiği için tek başına açıldığında akış boş görünür.
+Kök klasördeki `index.html` kaynak dosyadır; paylaşım verisi derleme sırasında eklendiği için tek başına açıldığında akış boş görünür. Önizleme için her zaman `onizle.cmd` kullanın.
 
 Gereken tek araç Node.js 18 veya üstüdür; kurulacak paket yoktur.
 
@@ -99,9 +104,11 @@ git push -u origin main
 3. Depoda **Settings → Pages → Build and deployment → Source: GitHub Actions** seçin.
 4. **Actions** sekmesinden "Siteyi derle ve yayınla" akışını bir kez elle çalıştırın. Site adresi akışın özetinde görünür.
 
-### 2. Instagram ve Facebook otomatik çekme
+### 2. İsteğe bağlı: Instagram ve Facebook otomatik çekme
 
-Ön koşul: Instagram hesabı **Profesyonel** (İşletme veya İçerik Üretici) olmalı ve Facebook Sayfasına **bağlı** olmalı.
+Bu bölüm kapalı gelir; site JSON dosyalarıyla eksiksiz çalışır. Yalnızca paylaşımların kendiliğinden gelmesini isterseniz uygulayın.
+
+Ön koşul: Instagram hesabı **Profesyonel** (İşletme veya İçerik Üretici) olmalı ve Facebook Sayfasına **bağlı** olmalı. Kişisel Instagram hesaplarında Meta anahtarı alınamaz.
 
 1. [developers.facebook.com](https://developers.facebook.com) üzerinde bir uygulama oluşturun.
 2. Graph API Explorer'da şu izinlerle bir kullanıcı anahtarı üretin: `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `instagram_basic`.
@@ -109,6 +116,7 @@ git push -u origin main
 4. Uzun ömürlü anahtarla `me/accounts` çağrısı yapın. Yanıttaki sayfa `id` değeri **FB_PAGE_ID**, `access_token` değeri **META_PAGE_TOKEN** olur. Uzun ömürlü kullanıcı anahtarından türetilen sayfa anahtarının süresi dolmaz.
 5. `{FB_PAGE_ID}?fields=instagram_business_account` çağrısındaki `id` değeri **IG_USER_ID** olur.
 6. Depoda **Settings → Secrets and variables → Actions** altına üç gizli değeri ekleyin: `META_PAGE_TOKEN`, `FB_PAGE_ID`, `IG_USER_ID`.
+7. `.github/workflows/yayinla.yml` dosyasında `schedule:` ve `- cron:` satırlarının başındaki `#` işaretlerini kaldırın. Böylece akış 3 saatte bir yeni paylaşımları kontrol eder.
 
 Anahtarı hiçbir dosyaya yazmayın; yalnızca GitHub gizli değeri olarak saklayın. İzin adları ve adımlar Meta tarafında değişebildiği için [resmî belgeyi](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-facebook-login/get-started) esas alın.
 
@@ -135,10 +143,12 @@ js/main.js             Akış, filtre, arama, dil ve erişilebilirlik ayarları
 assets/images/         Logo ve sabit görseller
 scripts/
   build.mjs            content/ → dist/
-  fetch-social.mjs     Instagram + Facebook → content/
+  preview.mjs          Yerel önizleme sunucusu (onizle.cmd bunu çalıştırır)
+  fetch-social.mjs     Instagram + Facebook → content/ (isteğe bağlı)
   publish.mjs          Doğrula + kaydet + gönder
 .github/workflows/
-  yayinla.yml          Zamanlanmış çekme, derleme ve yayın
+  yayinla.yml          Derleme ve yayın (isteğe bağlı zamanlanmış çekme)
+onizle.cmd             Derleyip tarayıcıda açan çift tıklanabilir kısayol
 yayinla.cmd            publish.mjs için çift tıklanabilir kısayol
 dist/                  Derleme çıktısı (depoya girmez)
 ```
