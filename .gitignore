@@ -1,0 +1,8 @@
+# Derleme çıktısı (scripts/build.mjs her seferinde yeniden üretir)
+dist/
+
+node_modules/
+*.log
+
+# Kişisel Claude Code ayarları
+.claude/settings.local.json

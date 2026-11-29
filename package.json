@@ -1,0 +1,14 @@
+{
+  "name": "access-cp-site",
+  "private": true,
+  "description": "ACCESS-CP Erasmus+ proje sitesi",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "fetch": "node scripts/fetch-social.mjs",
+    "yayinla": "node scripts/publish.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

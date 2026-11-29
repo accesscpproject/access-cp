@@ -1,0 +1,24 @@
+{
+  "profiles": {
+    "instagram": {
+      "name": "Instagram",
+      "handle": "accesscp.project",
+      "url": "https://www.instagram.com/accesscp.project"
+    },
+    "facebook": {
+      "name": "Facebook",
+      "handle": "ACCESS-CP Project",
+      "url": "https://www.facebook.com/accesscp.project"
+    },
+    "x": {
+      "name": "X (Twitter)",
+      "handle": "@AccessCpProject",
+      "url": "https://x.com/AccessCpProject"
+    },
+    "linkedin": {
+      "name": "LinkedIn",
+      "handle": "ACCESS-CP Project",
+      "url": "https://www.linkedin.com/company/access-cp-project"
+    }
+  }
+}

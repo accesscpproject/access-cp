@@ -1,0 +1,14 @@
+{
+  "platform": "linkedin",
+  "date": "2026-01-15",
+  "url": "https://www.linkedin.com/posts/GONDERININ-KENDI-LINKI",
+  "image": "gorsel-dosya-adi.jpg",
+  "title": {
+    "tr": "Türkçe başlık (isteğe bağlı; yazılmazsa metnin ilk satırı kullanılır)",
+    "en": "English title (optional)"
+  },
+  "caption": {
+    "tr": "Paylaşımın Türkçe metni. #Etiketler metinden otomatik çıkarılır.",
+    "en": "English text of the post."
+  }
+}

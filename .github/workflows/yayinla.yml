@@ -1,0 +1,60 @@
+name: Siteyi derle ve yayınla
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 3 saatte bir Instagram ve Facebook'u kontrol eder (saatler UTC).
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v5
+
+      - name: Instagram ve Facebook'tan yeni paylaşımları çek
+        # Anahtar tanımlı değilse betik sessizce atlar. Çekme başarısız olsa
+        # bile site, depodaki mevcut içerikle yayınlanmaya devam eder.
+        continue-on-error: true
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: node scripts/fetch-social.mjs
+
+      - name: Yeni paylaşımları depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content
+          if ! git diff --cached --quiet; then
+            git commit -m "icerik: sosyal medyadan yeni paylasimlar"
+            git push || (git pull --rebase && git push)
+          fi
+
+      - name: Siteyi derle
+        run: node scripts/build.mjs
+
+      - name: Derlenen siteyi yükle
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+      - name: GitHub Pages'e yayınla
+        id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+/**
+ * ACCESS-CP derleme betiği
+ *
+ * content/ klasöründeki paylaşım JSON'larını ve görselleri okur,
+ * yayınlanmaya hazır siteyi dist/ klasörüne üretir.
+ *
+ *   node scripts/build.mjs           dist/ klasörünü üretir
+ *   node scripts/build.mjs --check   yalnızca doğrular, dosya yazmaz
+ *
+ * Dış bağımlılığı yoktur; Node.js 18+ yeterlidir.
+ */
+import { createHash } from "node:crypto";
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CONTENT_DIR = path.resolve(process.env.CONTENT_DIR || path.join(ROOT, "content"));
+const POSTS_DIR = path.join(CONTENT_DIR, "posts");
+const MEDIA_DIR = path.join(CONTENT_DIR, "media");
+const DIST_DIR = path.resolve(process.env.DIST_DIR || path.join(ROOT, "dist"));
+
+/** Siteye olduğu gibi kopyalanan kaynak dosya ve klasörler. */
+const STATIC_ENTRIES = ["index.html", "css", "js", "assets"];
+const PLATFORMS = ["instagram", "facebook", "x", "linkedin"];
+const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"];
+const TITLE_MAX = 90;
+
+const checkOnly = process.argv.includes("--check");
+
+async function exists(p) {
+  try {
+    await stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** "metin" veya { tr, en } biçimini her zaman { tr, en } nesnesine çevirir. */
+function bilingual(value) {
+  if (typeof value === "string") {
+    const text = value.trim();
+    return text ? { tr: text, en: text } : null;
+  }
+  if (value && typeof value === "object") {
+    const tr = typeof value.tr === "string" ? value.tr.trim() : "";
+    const en = typeof value.en === "string" ? value.en.trim() : "";
+    if (!tr && !en) return null;
+    return { tr: tr || en, en: en || tr };
+  }
+  return null;
+}
+
+function firstLine(text) {
+  const line = text.split(/\r?\n/).find((l) => l.trim()) || "";
+  const clean = line.trim();
+  return clean.length > TITLE_MAX ? `${clean.slice(0, TITLE_MAX - 1).trimEnd()}…` : clean;
+}
+
+function extractTags(text) {
+  const found = text.match(/#[\p{L}\p{N}_]+/gu) || [];
+  return [...new Set(found)];
+}
+
+function formatDate(date, locale) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Istanbul"
+  }).format(date);
+}
+
+function normalizeUrl(url) {
+  return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "").toLowerCase();
+}
+
+async function loadSite(errors) {
+  const file = path.join(CONTENT_DIR, "site.json");
+  try {
+    const site = JSON.parse(await readFile(file, "utf8"));
+    if (!site.profiles || typeof site.profiles !== "object") {
+      errors.push(`site.json: "profiles" alanı eksik.`);
+      return { profiles: {} };
+    }
+    return site;
+  } catch (err) {
+    errors.push(`site.json okunamadı: ${err.message}`);
+    return { profiles: {} };
+  }
+}
+
+async function loadPosts(site, errors, warnings) {
+  if (!(await exists(POSTS_DIR))) {
+    errors.push(`Paylaşım klasörü bulunamadı: ${POSTS_DIR}`);
+    return [];
+  }
+
+  const files = (await readdir(POSTS_DIR))
+    .filter((f) => f.toLowerCase().endsWith(".json") && !f.startsWith("_"))
+    .sort();
+
+  const posts = [];
+
+  for (const file of files) {
+    const fail = (message) => errors.push(`${file}: ${message}`);
+    const warn = (message) => warnings.push(`${file}: ${message}`);
+
+    let raw;
+    try {
+      raw = JSON.parse(await readFile(path.join(POSTS_DIR, file), "utf8"));
+    } catch (err) {
+      fail(`geçerli bir JSON değil (${err.message}).`);
+      continue;
+    }
+
+    if (raw.draft === true) continue;
+
+    const before = errors.length;
+
+    const platform = String(raw.platform || "").toLowerCase();
+    if (!PLATFORMS.includes(platform)) {
+      fail(`"platform" şunlardan biri olmalı: ${PLATFORMS.join(", ")}.`);
+    }
+
+    const date = new Date(raw.date);
+    if (!raw.date || Number.isNaN(date.getTime())) {
+      fail(`"date" geçerli bir tarih olmalı (örnek: 2026-01-15).`);
+    }
+
+    let url = "";
+    try {
+      const parsed = new URL(String(raw.url || ""));
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+      url = parsed.href;
+    } catch {
+      fail(`"url" https:// ile başlayan geçerli bir bağlantı olmalı.`);
+    }
+
+    let image = "";
+    if (raw.image) {
+      image = String(raw.image);
+      const ext = path.extname(image).toLowerCase();
+      if (image !== path.basename(image)) {
+        fail(`"image" yalnızca dosya adı olmalı; dosyayı content/media klasörüne koyun.`);
+      } else if (!IMAGE_EXTENSIONS.includes(ext)) {
+        fail(`"image" uzantısı desteklenmiyor (${IMAGE_EXTENSIONS.join(" ")}).`);
+      } else if (!(await exists(path.join(MEDIA_DIR, image)))) {
+        fail(`görsel bulunamadı: content/media/${image}`);
+      }
+    }
+
+    const caption = bilingual(raw.caption);
+    if (!caption && !image) {
+      fail(`en az bir "caption" (metin) veya "image" (görsel) gerekli.`);
+    }
+
+    if (errors.length > before) continue;
+
+    const profile = site.profiles[platform] || {};
+    const platformName = profile.name || platform;
+    const title =
+      bilingual(raw.title) ||
+      (caption
+        ? { tr: firstLine(caption.tr), en: firstLine(caption.en) }
+        : { tr: `${platformName} paylaşımı`, en: `${platformName} post` });
+
+    const tags =
+      Array.isArray(raw.tags) && raw.tags.length
+        ? raw.tags.map(String)
+        : extractTags(caption ? `${caption.tr}\n${caption.en}` : "");
+
+    if (profile.url && normalizeUrl(url) === normalizeUrl(profile.url)) {
+      warn(`"url" gönderiye değil profile gidiyor; gönderinin kendi bağlantısını yazın.`);
+    }
+
+    posts.push({
+      id: path.basename(file, path.extname(file)),
+      platform,
+      author: raw.author || profile.handle || "ACCESS-CP",
+      date: String(raw.date),
+      dateFormatted: { tr: formatDate(date, "tr-TR"), en: formatDate(date, "en-US") },
+      title,
+      caption: caption || { tr: "", en: "" },
+      media: image ? `media/${image}` : "",
+      directUrl: url,
+      tags
+    });
+  }
+
+  posts.sort((a, b) => new Date(b.date) - new Date(a.date) || a.id.localeCompare(b.id));
+  return posts;
+}
+
+function renderDataFile(site, posts) {
+  return [
+    "/* BU DOSYA OTOMATİK ÜRETİLİR — elle düzenlemeyin.",
+    "   Kaynak: content/site.json ve content/posts/*.json  (scripts/build.mjs) */",
+    `const SOCIAL_PROFILES = ${JSON.stringify(site.profiles, null, 2)};`,
+    "",
+    `const POSTS_DATA = ${JSON.stringify(posts, null, 2)};`,
+    ""
+  ].join("\n");
+}
+
+async function writeDist(site, posts) {
+  await rm(DIST_DIR, { recursive: true, force: true });
+  await mkdir(DIST_DIR, { recursive: true });
+
+  for (const entry of STATIC_ENTRIES) {
+    const from = path.join(ROOT, entry);
+    if (await exists(from)) {
+      await cp(from, path.join(DIST_DIR, entry), { recursive: true });
+    }
+  }
+
+  // Yalnızca bir paylaşımın kullandığı görseller yayınlanır.
+  const used = [...new Set(posts.map((p) => p.media).filter(Boolean))];
+  if (used.length) await mkdir(path.join(DIST_DIR, "media"), { recursive: true });
+  for (const media of used) {
+    await cp(path.join(MEDIA_DIR, path.basename(media)), path.join(DIST_DIR, media));
+  }
+
+  await mkdir(path.join(DIST_DIR, "js"), { recursive: true });
+  await writeFile(path.join(DIST_DIR, "js", "posts-data.js"), renderDataFile(site, posts), "utf8");
+
+  await stampAssetVersions();
+}
+
+/**
+ * index.html içindeki stil ve betik bağlantılarına dosya içeriğinden türetilen
+ * bir sürüm eki ekler (style.css?v=ab12cd34). Dosya değiştiğinde adres de
+ * değişir; ziyaretçinin tarayıcısı eski kopyayı göstermeye devam etmez.
+ */
+async function stampAssetVersions() {
+  const indexPath = path.join(DIST_DIR, "index.html");
+  if (!(await exists(indexPath))) return;
+
+  let html = await readFile(indexPath, "utf8");
+  for (const asset of ["css/style.css", "js/posts-data.js", "js/main.js"]) {
+    const file = path.join(DIST_DIR, asset);
+    if (!(await exists(file))) continue;
+    const version = createHash("sha1").update(await readFile(file)).digest("hex").slice(0, 8);
+    html = html.split(`"${asset}"`).join(`"${asset}?v=${version}"`);
+  }
+  await writeFile(indexPath, html, "utf8");
+}
+
+async function main() {
+  const errors = [];
+  const warnings = [];
+
+  const site = await loadSite(errors);
+  const posts = await loadPosts(site, errors, warnings);
+
+  for (const w of warnings) console.warn(`UYARI  ${w}`);
+
+  if (errors.length) {
+    for (const e of errors) console.error(`HATA   ${e}`);
+    console.error(`\nDerleme durduruldu: ${errors.length} hata. Site değiştirilmedi.`);
+    process.exit(1);
+  }
+
+  const byPlatform = PLATFORMS.map((p) => `${p}: ${posts.filter((x) => x.platform === p).length}`).join(", ");
+
+  if (checkOnly) {
+    console.log(`Doğrulama başarılı: ${posts.length} paylaşım (${byPlatform}).`);
+    return;
+  }
+
+  await writeDist(site, posts);
+  console.log(`Site derlendi: ${posts.length} paylaşım (${byPlatform}).`);
+  console.log(`Çıktı: ${DIST_DIR}`);
+}
+
+main().catch((err) => {
+  console.error(`Beklenmeyen hata: ${err.stack || err.message}`);
+  process.exit(1);
+});
