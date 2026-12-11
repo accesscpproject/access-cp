@@ -46,7 +46,11 @@ document.addEventListener("DOMContentLoaded", () => {
       emptyResetBtn: "Filtreleri temizle",
       prevSlide: "Önceki görsel",
       nextSlide: "Sonraki görsel",
-      slideLabel: (i, n) => `${n} görselden ${i}. görsele git`
+      slideLabel: (i, n) => `${n} görselden ${i}. görsele git`,
+      shareBtn: "Paylaş",
+      shareLabel: (title) => `Bu paylaşımı paylaş: ${title}`,
+      shareCopied: "Paylaşım bağlantısı kopyalandı.",
+      copyOriginalLabel: "Paylaşımın aslının bağlantısını kopyala"
     },
     en: {
       postCount: (n) => (n === 1 ? "1 post" : `${n} posts`),
@@ -64,7 +68,11 @@ document.addEventListener("DOMContentLoaded", () => {
       emptyResetBtn: "Clear filters",
       prevSlide: "Previous image",
       nextSlide: "Next image",
-      slideLabel: (i, n) => `Go to image ${i} of ${n}`
+      slideLabel: (i, n) => `Go to image ${i} of ${n}`,
+      shareBtn: "Share",
+      shareLabel: (title) => `Share this post: ${title}`,
+      shareCopied: "Post link copied.",
+      copyOriginalLabel: "Copy link to the original post"
     }
   };
 
@@ -246,7 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
           .join("");
 
         return `
-          <article class="post-card" data-post-id="${esc(post.id)}">
+          <article class="post-card" id="post-${esc(post.id)}" data-post-id="${esc(post.id)}" tabindex="-1">
             <div class="post-header">
               <div class="post-author">
                 <img src="assets/images/logo.png" alt="" class="post-avatar" width="40" height="40" />
@@ -279,7 +287,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span>${t.directLinkBtn}</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
               </a>
-              <button type="button" class="btn-copy-link" data-url="${directUrl}" title="${t.copyLinkBtn}" aria-label="${t.copyLinkBtn}">
+              <button type="button" class="btn-share-post" data-post-id="${esc(post.id)}" aria-label="${esc(t.shareLabel(rawTitle))}" title="${esc(t.shareBtn)}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>
+                <span>${t.shareBtn}</span>
+              </button>
+              <button type="button" class="btn-copy-link" data-url="${directUrl}" title="${t.copyOriginalLabel}" aria-label="${t.copyOriginalLabel}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
               </button>
             </div>
@@ -341,6 +353,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Çok görselli paylaşımlar: oklar, noktalar, klavye okları ve parmakla kaydırma.
     document.querySelectorAll(".post-carousel").forEach(initCarousel);
+
+    // Paylaş: yalnızca bu paylaşımın bağlantısını paylaşır.
+    document.querySelectorAll(".btn-share-post").forEach((btn) => {
+      btn.addEventListener("click", () => sharePost(btn.dataset.postId));
+    });
 
     // Media click for Lightbox Modal
     document.querySelectorAll(".post-media-container").forEach((container) => {
@@ -447,6 +464,69 @@ document.addEventListener("DOMContentLoaded", () => {
       true
     );
   }
+
+  // Her paylaşımın kendi adresi: <site>/p/<id>/ — sosyal medyada o paylaşımın
+  // görseli ve başlığıyla önizlenir, açılınca sitede o paylaşıma gider.
+  function postShareUrl(id) {
+    const base = new URL(".", location.href.split("#")[0].split("?")[0]);
+    return new URL(`p/${encodeURIComponent(id)}/`, base).href;
+  }
+
+  function copyText(text, successMessage) {
+    const manualCopy = () => prompt(I18N[currentLanguage].copyLinkBtn, text);
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => showToast(successMessage)).catch(manualCopy);
+    } else {
+      manualCopy();
+    }
+  }
+
+  function sharePost(id) {
+    if (typeof POSTS_DATA === "undefined") return;
+    const post = POSTS_DATA.find((p) => p.id === id);
+    if (!post) return;
+    const t = I18N[currentLanguage];
+    const url = postShareUrl(id);
+    const title = post.title?.[currentLanguage] || post.title?.tr || "ACCESS-CP";
+
+    if (navigator.share) {
+      navigator.share({ title, text: title, url }).catch((err) => {
+        // Kullanıcı paylaşım penceresini kapattıysa bir şey yapma.
+        if (err && err.name !== "AbortError") copyText(url, t.shareCopied);
+      });
+    } else {
+      copyText(url, t.shareCopied);
+    }
+  }
+
+  // Adresteki #post-<id> ile gelen ziyaretçiyi o paylaşıma götürür ve vurgular.
+  function openPostFromHash() {
+    const match = location.hash.match(/^#post-(.+)$/);
+    if (!match || typeof POSTS_DATA === "undefined") return;
+    const id = decodeURIComponent(match[1]);
+    if (!POSTS_DATA.some((p) => p.id === id)) return;
+
+    let card = document.getElementById(`post-${id}`);
+    if (!card) {
+      // Süzgeç ya da arama paylaşımı gizliyorsa temizle.
+      setFilter("all");
+      searchQuery = "";
+      if (searchInput) searchInput.value = "";
+      renderPosts();
+      card = document.getElementById(`post-${id}`);
+    }
+    if (!card) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    card.focus({ preventScroll: true });
+    card.classList.remove("is-highlighted");
+    void card.offsetWidth; // vurgulama animasyonunu yeniden başlat
+    card.classList.add("is-highlighted");
+    setTimeout(() => card.classList.remove("is-highlighted"), 3200);
+  }
+
+  window.addEventListener("hashchange", openPostFromHash);
 
   // Modal Close: odak, pencereyi açan görsele geri döner.
   let modalOpener = null;
@@ -629,4 +709,9 @@ document.addEventListener("DOMContentLoaded", () => {
   initSocialChannelLinks();
   updateLanguage(currentLanguage);
   renderPosts();
+  // Görseller yüklenip yerleşim oturduktan sonra paylaşıma kaydır.
+  if (location.hash.startsWith("#post-")) {
+    requestAnimationFrame(openPostFromHash);
+    window.addEventListener("load", openPostFromHash, { once: true });
+  }
 });

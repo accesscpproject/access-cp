@@ -53,6 +53,8 @@ Instagram ve Facebook paylaşımlarının kendiliğinden çekilmesi isteğe bağ
 
 **Hesap bağlantılarını değiştirmek:** `content/site.json` dosyasını düzenleyin.
 
+**Paylaşım bağlantıları:** Her kartta bir "Paylaş" düğmesi vardır; yalnızca o paylaşımın adresini (`<site>/p/<dosya-adı>/`) paylaşır. Bu adres sosyal medyada o paylaşımın görseli ve başlığıyla önizlenir, açan kişiyi sitede doğrudan o karta götürür. Önizlemelerin doğru çalışması için `content/site.json` içindeki `siteUrl` sitenin gerçek adresi olmalıdır.
+
 **Bilgisayar olmadan (GitHub sitesi üzerinden):** depoda `content/media/` içine görseli yükleyin (Add file → Upload files), `content/posts/` içinde yeni dosya oluşturun veya var olanı kalem simgesiyle düzenleyin ve "Commit changes" deyin. Site birkaç dakika içinde kendiliğinden güncellenir.
 
 | Alan | Zorunlu | Açıklama |

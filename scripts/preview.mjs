@@ -68,6 +68,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (pathname === "/") pathname = "/index.html";
+  else if (pathname.endsWith("/")) pathname += "index.html";
 
   // Sayfanın kendisi istendiğinde içerik yeniden derlenir.
   if (pathname === "/index.html") {

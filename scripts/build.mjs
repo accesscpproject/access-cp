@@ -239,7 +239,72 @@ async function writeDist(site, posts) {
   await mkdir(path.join(DIST_DIR, "js"), { recursive: true });
   await writeFile(path.join(DIST_DIR, "js", "posts-data.js"), renderDataFile(site, posts), "utf8");
 
+  await writeSharePages(site, posts);
+
   await stampAssetVersions();
+}
+
+function escapeAttr(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+function summarize(text, max = 200) {
+  const clean = String(text || "")
+    .replace(/#[\p{L}\p{N}_-]+/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
+}
+
+/**
+ * Her paylaşım için dist/p/<id>/index.html üretir. Bu sayfa, sosyal medyada
+ * paylaşıldığında önizlemede o paylaşımın görselini ve başlığını gösterir;
+ * açan kişiyi sitede o paylaşıma götürür.
+ */
+async function writeSharePages(site, posts) {
+  const base = typeof site.siteUrl === "string" && /^https?:\/\//.test(site.siteUrl)
+    ? site.siteUrl.replace(/\/*$/, "/")
+    : "";
+
+  for (const post of posts) {
+    const dir = path.join(DIST_DIR, "p", post.id);
+    await mkdir(dir, { recursive: true });
+
+    const target = `../../#post-${encodeURIComponent(post.id)}`;
+    const pageUrl = base ? `${base}p/${encodeURIComponent(post.id)}/` : "";
+    const cover = post.gallery[0] || "assets/images/access-cp-logo-card.png";
+    const image = base ? `${base}${cover}` : `../../${cover}`;
+    const title = `${post.title.tr} | ACCESS-CP`;
+    const description = summarize(post.caption.tr) || "ACCESS-CP – Erasmus+ KA210-SCH";
+
+    const html = `<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeAttr(title)}</title>
+  <meta name="description" content="${escapeAttr(description)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="ACCESS-CP" />
+  <meta property="og:title" content="${escapeAttr(post.title.tr)}" />
+  <meta property="og:description" content="${escapeAttr(description)}" />
+  <meta property="og:image" content="${escapeAttr(image)}" />
+  ${pageUrl ? `<meta property="og:url" content="${escapeAttr(pageUrl)}" />\n  <link rel="canonical" href="${escapeAttr(pageUrl)}" />` : ""}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeAttr(post.title.tr)}" />
+  <meta name="twitter:description" content="${escapeAttr(description)}" />
+  <meta name="twitter:image" content="${escapeAttr(image)}" />
+  <meta http-equiv="refresh" content="0; url=${escapeAttr(target)}" />
+  <link rel="icon" type="image/png" href="../../assets/images/logo.png" />
+</head>
+<body style="font-family: system-ui, sans-serif; text-align: center; padding: 48px 20px;">
+  <p>Paylaşıma yönlendiriliyorsunuz… <a href="${escapeAttr(target)}">Açılmazsa buraya tıklayın.</a></p>
+  <script>location.replace(${JSON.stringify(target)});</script>
+</body>
+</html>
+`;
+    await writeFile(path.join(dir, "index.html"), html, "utf8");
+  }
 }
 
 /**

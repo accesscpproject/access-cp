@@ -216,6 +216,7 @@ body.high-contrast .flag {
 .mobile-menu-btn,
 .filter-chip,
 .btn-copy-link,
+.btn-share-post,
 .btn-direct-link,
 .btn-read-more,
 .modal-close-btn,
@@ -1305,6 +1306,68 @@ body.high-contrast .carousel-arrow {
 .btn-copy-link:hover {
   color: var(--brand-blue);
   border-color: var(--brand-blue);
+}
+
+.btn-share-post {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-share-post:hover,
+.btn-share-post:focus-visible {
+  color: var(--brand-blue);
+  border-color: var(--brand-blue);
+  background: var(--brand-blue-light);
+}
+
+/* Paylaşılan bağlantıyla gelindiğinde ilgili kart kısa süre vurgulanır. */
+.post-card {
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+.post-footer {
+  container-type: inline-size;
+}
+
+/* Dar kartta "Paylaş" yalnızca simge olur (ekran okuyucu etiketi korunur). */
+@container (max-width: 380px) {
+  .btn-share-post {
+    padding: 8px 12px;
+  }
+  .btn-share-post span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+.post-card:focus {
+  outline: none;
+}
+
+.post-card.is-highlighted {
+  border-color: var(--brand-blue);
+  animation: post-highlight 3s var(--ease);
+}
+
+@keyframes post-highlight {
+  0%, 60% { box-shadow: 0 0 0 4px var(--focus-ring), var(--shadow-md); }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .feed-empty {
