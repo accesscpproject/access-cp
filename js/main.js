@@ -43,7 +43,10 @@ document.addEventListener("DOMContentLoaded", () => {
       fontToast: "Yazı boyutu:",
       fontNames: ["Normal", "Büyük", "Çok büyük"],
       emptyHint: "Başka bir kelime deneyin ya da filtreyi değiştirin.",
-      emptyResetBtn: "Filtreleri temizle"
+      emptyResetBtn: "Filtreleri temizle",
+      prevSlide: "Önceki görsel",
+      nextSlide: "Sonraki görsel",
+      slideLabel: (i, n) => `${n} görselden ${i}. görsele git`
     },
     en: {
       postCount: (n) => (n === 1 ? "1 post" : `${n} posts`),
@@ -58,7 +61,10 @@ document.addEventListener("DOMContentLoaded", () => {
       fontToast: "Text size:",
       fontNames: ["Normal", "Large", "Extra large"],
       emptyHint: "Try another word or change the filter.",
-      emptyResetBtn: "Clear filters"
+      emptyResetBtn: "Clear filters",
+      prevSlide: "Previous image",
+      nextSlide: "Next image",
+      slideLabel: (i, n) => `Go to image ${i} of ${n}`
     }
   };
 
@@ -196,7 +202,44 @@ document.addEventListener("DOMContentLoaded", () => {
           : "";
         const platformName = esc(PLATFORM_NAMES[post.platform] || post.platform);
         const directUrl = /^https?:\/\//i.test(post.directUrl || "") ? esc(post.directUrl) : "#";
-        const media = esc(post.media || "");
+        const gallery = (Array.isArray(post.gallery) && post.gallery.length ? post.gallery : post.media ? [post.media] : [])
+          .map((src) => esc(src));
+        const encodedTitle = encodeURIComponent(rawTitle);
+
+        const slideButton = (src, i, total) => `
+                <button type="button" class="post-media-container${total > 1 ? " carousel-slide" : ""}${i === 0 ? " is-active" : ""}" data-media-url="${src}" data-title="${encodedTitle}" aria-label="${esc(t.viewImage)}: ${title}${total > 1 ? ` (${i + 1}/${total})` : ""}"${i === 0 ? "" : ' hidden tabindex="-1"'}>
+                  <img src="${src}" alt="" class="post-media-img" loading="lazy" />
+                  <span class="post-media-overlay" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                    <span>${t.viewImage}</span>
+                  </span>
+                </button>`;
+
+        let mediaHtml = "";
+        if (gallery.length === 1) {
+          mediaHtml = slideButton(gallery[0], 0, 1);
+        } else if (gallery.length > 1) {
+          const dots = gallery
+            .map(
+              (_, i) =>
+                `<button type="button" class="carousel-dot${i === 0 ? " is-active" : ""}" data-index="${i}" aria-label="${esc(t.slideLabel(i + 1, gallery.length))}"${i === 0 ? ' aria-current="true"' : ""}></button>`
+            )
+            .join("");
+          mediaHtml = `
+              <div class="post-carousel" role="group" aria-roledescription="carousel" aria-label="${title}" data-index="0">
+                <div class="carousel-track">
+                  ${gallery.map((src, i) => slideButton(src, i, gallery.length)).join("")}
+                </div>
+                <button type="button" class="carousel-arrow carousel-prev" aria-label="${esc(t.prevSlide)}" disabled>
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button type="button" class="carousel-arrow carousel-next" aria-label="${esc(t.nextSlide)}">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+                <span class="carousel-counter" aria-live="polite">1 / ${gallery.length}</span>
+                <div class="carousel-dots">${dots}</div>
+              </div>`;
+        }
 
         const tagsHtml = (post.tags || [])
           .map((tag) => `<span class="tag-pill">${esc(tag)}</span>`)
@@ -218,19 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
               </span>
             </div>
 
-            ${
-              media
-                ? `
-                <button type="button" class="post-media-container" data-media-url="${media}" data-title="${encodeURIComponent(rawTitle)}" aria-label="${esc(t.viewImage)}: ${title}">
-                  <img src="${media}" alt="" class="post-media-img" loading="lazy" />
-                  <span class="post-media-overlay" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
-                    <span>${t.viewImage}</span>
-                  </span>
-                </button>
-              `
-                : ""
-            }
+            ${mediaHtml}
 
             <div class="post-body">
               <h3 class="post-title">${title}</h3>
@@ -308,6 +339,9 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
+    // Çok görselli paylaşımlar: oklar, noktalar, klavye okları ve parmakla kaydırma.
+    document.querySelectorAll(".post-carousel").forEach(initCarousel);
+
     // Media click for Lightbox Modal
     document.querySelectorAll(".post-media-container").forEach((container) => {
       container.addEventListener("click", () => {
@@ -324,6 +358,94 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
+  }
+
+  function initCarousel(carousel) {
+    const slides = [...carousel.querySelectorAll(".carousel-slide")];
+    const dots = [...carousel.querySelectorAll(".carousel-dot")];
+    const prevBtn = carousel.querySelector(".carousel-prev");
+    const nextBtn = carousel.querySelector(".carousel-next");
+    const counter = carousel.querySelector(".carousel-counter");
+    const total = slides.length;
+    if (total < 2) return;
+
+    function goTo(index, moveFocus = false) {
+      const current = Math.max(0, Math.min(total - 1, index));
+      carousel.dataset.index = String(current);
+      slides.forEach((slide, i) => {
+        const active = i === current;
+        slide.classList.toggle("is-active", active);
+        slide.hidden = !active;
+        if (active) slide.removeAttribute("tabindex");
+        else slide.setAttribute("tabindex", "-1");
+      });
+      dots.forEach((dot, i) => {
+        const active = i === current;
+        dot.classList.toggle("is-active", active);
+        if (active) dot.setAttribute("aria-current", "true");
+        else dot.removeAttribute("aria-current");
+      });
+      if (prevBtn) prevBtn.disabled = current === 0;
+      if (nextBtn) nextBtn.disabled = current === total - 1;
+      if (counter) counter.textContent = `${current + 1} / ${total}`;
+      if (moveFocus) slides[current].focus();
+    }
+
+    const currentIndex = () => Number(carousel.dataset.index) || 0;
+
+    prevBtn?.addEventListener("click", () => goTo(currentIndex() - 1));
+    nextBtn?.addEventListener("click", () => goTo(currentIndex() + 1));
+    dots.forEach((dot) => dot.addEventListener("click", () => goTo(Number(dot.dataset.index))));
+
+    carousel.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goTo(currentIndex() - 1, true);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goTo(currentIndex() + 1, true);
+      }
+    });
+
+    // Dokunmatik ekranda yatay kaydırma
+    let startX = null;
+    let startY = null;
+    let swiped = false;
+    carousel.addEventListener(
+      "touchstart",
+      (e) => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        swiped = false;
+      },
+      { passive: true }
+    );
+    carousel.addEventListener(
+      "touchend",
+      (e) => {
+        if (startX === null) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          swiped = true;
+          goTo(currentIndex() + (dx < 0 ? 1 : -1));
+        }
+        startX = null;
+      },
+      { passive: true }
+    );
+    // Kaydırma hareketi görseli büyütme penceresini açmasın.
+    carousel.addEventListener(
+      "click",
+      (e) => {
+        if (swiped && e.target.closest(".carousel-slide")) {
+          e.stopPropagation();
+          e.preventDefault();
+          swiped = false;
+        }
+      },
+      true
+    );
   }
 
   // Modal Close: odak, pencereyi açan görsele geri döner.

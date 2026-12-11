@@ -139,18 +139,30 @@ async function loadPosts(site, errors, warnings) {
       fail(`"url" https:// ile başlayan geçerli bir bağlantı olmalı.`);
     }
 
-    let image = "";
-    if (raw.image) {
-      image = String(raw.image);
-      const ext = path.extname(image).toLowerCase();
-      if (image !== path.basename(image)) {
-        fail(`"image" yalnızca dosya adı olmalı; dosyayı content/media klasörüne koyun.`);
-      } else if (!IMAGE_EXTENSIONS.includes(ext)) {
-        fail(`"image" uzantısı desteklenmiyor (${IMAGE_EXTENSIONS.join(" ")}).`);
-      } else if (!(await exists(path.join(MEDIA_DIR, image)))) {
-        fail(`görsel bulunamadı: content/media/${image}`);
+    // "image": tek görsel; "images": birden çok görsel (sitede kaydırmalı galeri olur).
+    const imageList = [];
+    if (raw.image) imageList.push(String(raw.image));
+    if (raw.images !== undefined) {
+      if (!Array.isArray(raw.images)) {
+        fail(`"images" bir liste olmalı (örnek: ["gorsel-1.jpg", "gorsel-2.jpg"]).`);
+      } else {
+        for (const item of raw.images) {
+          const name = String(item);
+          if (!imageList.includes(name)) imageList.push(name);
+        }
       }
     }
+    for (const name of imageList) {
+      const ext = path.extname(name).toLowerCase();
+      if (name !== path.basename(name)) {
+        fail(`"${name}" yalnızca dosya adı olmalı; dosyayı content/media klasörüne koyun.`);
+      } else if (!IMAGE_EXTENSIONS.includes(ext)) {
+        fail(`"${name}" uzantısı desteklenmiyor (${IMAGE_EXTENSIONS.join(" ")}).`);
+      } else if (!(await exists(path.join(MEDIA_DIR, name)))) {
+        fail(`görsel bulunamadı: content/media/${name}`);
+      }
+    }
+    const image = imageList[0] || "";
 
     const caption = bilingual(raw.caption);
     if (!caption && !image) {
@@ -185,6 +197,7 @@ async function loadPosts(site, errors, warnings) {
       title,
       caption: caption || { tr: "", en: "" },
       media: image ? `media/${image}` : "",
+      gallery: imageList.map((name) => `media/${name}`),
       directUrl: url,
       tags
     });
@@ -217,7 +230,7 @@ async function writeDist(site, posts) {
   }
 
   // Yalnızca bir paylaşımın kullandığı görseller yayınlanır.
-  const used = [...new Set(posts.map((p) => p.media).filter(Boolean))];
+  const used = [...new Set(posts.flatMap((p) => p.gallery).filter(Boolean))];
   if (used.length) await mkdir(path.join(DIST_DIR, "media"), { recursive: true });
   for (const media of used) {
     await cp(path.join(MEDIA_DIR, path.basename(media)), path.join(DIST_DIR, media));

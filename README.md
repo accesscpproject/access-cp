@@ -62,6 +62,7 @@ Instagram ve Facebook paylaşımlarının kendiliğinden çekilmesi isteğe bağ
 | `url` | Evet | Gönderinin kendi bağlantısı (profil değil) |
 | `caption` | Görsel yoksa | Tek metin veya `{ "tr": "...", "en": "..." }` |
 | `image` | Metin yoksa | `content/media/` içindeki dosyanın adı |
+| `images` | Hayır | Birden çok görsel: `["a.jpg", "b.jpg"]`. Sitede oklu/noktalı kaydırmalı galeri (karusel) olarak gösterilir; ilki kapak olur |
 | `title` | Hayır | Yazılmazsa metnin ilk satırı kullanılır |
 | `tags` | Hayır | Yazılmazsa metindeki `#etiketler` kullanılır |
 | `draft` | Hayır | `true` ise paylaşım sitede gösterilmez |

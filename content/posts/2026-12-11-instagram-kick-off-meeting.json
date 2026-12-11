@@ -2,14 +2,18 @@
   "platform": "instagram",
   "date": "2026-12-11",
   "url": "https://www.instagram.com/p/DgzweLAjWCl/",
-  "image": "2026-12-11-kick-off-meeting.jpg",
+  "images": [
+    "2026-12-11-kick-off-meeting.jpg",
+    "2026-12-11-kick-off-meeting-day1.jpg",
+    "2026-12-11-kick-off-meeting-day2.jpg"
+  ],
   "title": {
     "tr": "ACCESS-CP 2 Günlük Ortaklar Açılış Toplantısı (Kick-Off Meeting)",
     "en": "ACCESS-CP 2-Day Kick-Off Meeting in Türkiye"
   },
   "caption": {
-    "tr": "Serebral Palsili Öğrenciler İçin Erişilebilir ve Kapsayıcı Dijital Sınıf Katılımı (ACCESS-CP) projemizin 2 Günlük Ortaklar Açılış Toplantısına (Kick-Off Meeting) Türkiye’de ev sahipliği yapmaktan mutluluk duyuyoruz! 🤝🌍\n\nUluslararası ortaklarımızla 15–16 Aralık 2026 tarihlerinde Ankara’daki MEV Gökkuşağı Özel Eğitim Ortaokulu’nda iş birliği, atölyeler, planlama ve kültürlerarası etkileşim dolu iki gün geçirmek üzere bir araya geliyoruz.\n\nİki günlük programın tamamını, toplantı sonrası etkinlikleri ve buluşmaları görmek için gönderinin aslından görselleri kaydırabilirsiniz!",
-    "en": "We are excited to host the ACCESS-CP (Accessible and Inclusive Digital Classroom Participation for Students with Cerebral Palsy) 2-Day Kick-Off Meeting in Türkiye! 🤝🌍\n\nTogether with our international partners, we will come together on 15–16 December 2026 at MEV Gökkuşağı Özel Eğitim Ortaokulu in Ankara for two days of collaboration, workshops, planning, and cultural exchange.\n\nSwipe through on the original post to check the full 2-day program, post-meeting activities, and social gatherings!"
+    "tr": "Serebral Palsili Öğrenciler İçin Erişilebilir ve Kapsayıcı Dijital Sınıf Katılımı (ACCESS-CP) projemizin 2 Günlük Ortaklar Açılış Toplantısına (Kick-Off Meeting) Türkiye’de ev sahipliği yapmaktan mutluluk duyuyoruz! 🤝🌍\n\nUluslararası ortaklarımızla 15–16 Aralık 2026 tarihlerinde Ankara’daki MEV Gökkuşağı Özel Eğitim Ortaokulu’nda iş birliği, atölyeler, planlama ve kültürlerarası etkileşim dolu iki gün geçirmek üzere bir araya geliyoruz.\n\nİki günlük programın tamamını, toplantı sonrası etkinlikleri ve buluşmaları görmek için görselleri kaydırın!",
+    "en": "We are excited to host the ACCESS-CP (Accessible and Inclusive Digital Classroom Participation for Students with Cerebral Palsy) 2-Day Kick-Off Meeting in Türkiye! 🤝🌍\n\nTogether with our international partners, we will come together on 15–16 December 2026 at MEV Gökkuşağı Özel Eğitim Ortaokulu in Ankara for two days of collaboration, workshops, planning, and cultural exchange.\n\nSwipe through to check the full 2-day program, post-meeting activities, and social gatherings!"
   },
   "tags": [
     "#ErasmusPlus",

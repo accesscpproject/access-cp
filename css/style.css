@@ -1077,6 +1077,122 @@ body.high-contrast .post-platform-badge.x {
   opacity: 1;
 }
 
+/* Çok görselli paylaşım: kaydırmalı galeri (karusel) */
+.post-carousel {
+  position: relative;
+}
+
+.carousel-slide[hidden] {
+  display: none;
+}
+
+.carousel-slide.is-active .post-media-img {
+  animation: carousel-fade 0.3s var(--ease);
+}
+
+@keyframes carousel-fade {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--brand-navy);
+  box-shadow: 0 2px 8px rgba(16, 41, 77, 0.18);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: var(--transition);
+}
+
+.carousel-prev { left: 10px; }
+.carousel-next { right: 10px; }
+
+.carousel-arrow:hover:not(:disabled),
+.carousel-arrow:focus-visible {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: #ffffff;
+}
+
+.carousel-arrow:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.carousel-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(16, 41, 77, 0.78);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.carousel-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(16, 41, 77, 0.45);
+  transform: translateX(-50%);
+}
+
+/* Nokta küçük görünür, dokunma alanı 24 px'tir. */
+.carousel-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.carousel-dot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  transform: translate(-50%, -50%);
+  transition: var(--transition);
+}
+
+.carousel-dot.is-active::before {
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+}
+
+body.high-contrast .carousel-arrow {
+  background: #000000;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
 .post-body {
   display: flex;
   flex-direction: column;
