@@ -1,7 +1,7 @@
 # ACCESS-CP Web Sitesi
 
 > **Motto:** CONNECT • INCLUDE • EMPOWER
-> **Program:** Erasmus+ KA210-SCH · **Ortaklar:** Türkiye, Portekiz
+> **Program:** Erasmus+ KA210-SCH · **Ortaklar:** Türkiye, Yunanistan, Portekiz
 
 Serebral palsili öğrencilerin sınıf içi dijital katılımını hedefleyen ACCESS-CP projesinin statik tanıtım sitesi. Proje bilgilerinin yanında Instagram, Facebook, X ve LinkedIn paylaşımlarını tek bir kronolojik akışta gösterir.
 
