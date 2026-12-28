@@ -160,10 +160,10 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Sort by date
+    // Sort by date (publishedAt if present for exact same-day ordering)
     result.sort((a, b) => {
-      const dateA = new Date(a.date).getTime();
-      const dateB = new Date(b.date).getTime();
+      const dateA = new Date(a.publishedAt || a.date).getTime();
+      const dateB = new Date(b.publishedAt || b.date).getTime();
       return currentSort === "desc" ? dateB - dateA : dateA - dateB;
     });
 

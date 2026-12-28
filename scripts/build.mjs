@@ -211,6 +211,7 @@ async function loadPosts(site, errors, warnings) {
       platform,
       author: raw.author || profile.handle || "ACCESS-CP",
       date: String(raw.date),
+      publishedAt: raw.publishedAt ? String(raw.publishedAt) : String(raw.date),
       dateFormatted: { tr: formatDate(date, "tr-TR"), en: formatDate(date, "en-US") },
       title,
       caption: caption || { tr: "", en: "" },
@@ -225,7 +226,7 @@ async function loadPosts(site, errors, warnings) {
     });
   }
 
-  posts.sort((a, b) => new Date(b.date) - new Date(a.date) || a.id.localeCompare(b.id));
+  posts.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt) || a.id.localeCompare(b.id));
   return posts;
 }
 
