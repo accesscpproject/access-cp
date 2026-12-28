@@ -25,6 +25,7 @@ const DIST_DIR = path.resolve(process.env.DIST_DIR || path.join(ROOT, "dist"));
 const STATIC_ENTRIES = ["index.html", "css", "js", "assets"];
 const PLATFORMS = ["instagram", "facebook", "x", "linkedin"];
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"];
+const VIDEO_EXTENSIONS = [".mp4", ".webm"];
 const TITLE_MAX = 90;
 
 const checkOnly = process.argv.includes("--check");
@@ -164,6 +165,23 @@ async function loadPosts(site, errors, warnings) {
     }
     const image = imageList[0] || "";
 
+    let videoFile = "";
+    if (typeof raw.video === "string" && raw.video.trim()) {
+      videoFile = raw.video.trim();
+      const ext = path.extname(videoFile).toLowerCase();
+      if (videoFile !== path.basename(videoFile)) {
+        fail(`"video" yalnızca dosya adı olmalı; dosyayı content/media klasörüne koyun.`);
+      } else if (!VIDEO_EXTENSIONS.includes(ext)) {
+        fail(`"video" uzantısı desteklenmiyor (${VIDEO_EXTENSIONS.join(" ")}).`);
+      } else if (!(await exists(path.join(MEDIA_DIR, videoFile)))) {
+        fail(`video bulunamadı: content/media/${videoFile}`);
+      } else if (!image) {
+        fail(`video için kapak görseli gerekli: "image" alanına bir görsel yazın.`);
+      }
+    } else if (raw.video !== undefined && raw.video !== true && raw.video !== false) {
+      fail(`"video" bir dosya adı ("video.mp4") ya da true olmalı.`);
+    }
+
     const caption = bilingual(raw.caption);
     if (!caption && !image) {
       fail(`en az bir "caption" (metin) veya "image" (görsel) gerekli.`);
@@ -198,6 +216,10 @@ async function loadPosts(site, errors, warnings) {
       caption: caption || { tr: "", en: "" },
       media: image ? `media/${image}` : "",
       gallery: imageList.map((name) => `media/${name}`),
+      // "video": "dosya.mp4" → sitede oynatılır (kapak: "image").
+      // "video": true → kapak görseli gösterilir, tıklanınca video kendi sitesinde açılır.
+      isVideo: raw.video === true || Boolean(videoFile),
+      videoSrc: videoFile ? `media/${videoFile}` : "",
       directUrl: url,
       tags
     });
@@ -230,7 +252,7 @@ async function writeDist(site, posts) {
   }
 
   // Yalnızca bir paylaşımın kullandığı görseller yayınlanır.
-  const used = [...new Set(posts.flatMap((p) => p.gallery).filter(Boolean))];
+  const used = [...new Set(posts.flatMap((p) => [...p.gallery, p.videoSrc]).filter(Boolean))];
   if (used.length) await mkdir(path.join(DIST_DIR, "media"), { recursive: true });
   for (const media of used) {
     await cp(path.join(MEDIA_DIR, path.basename(media)), path.join(DIST_DIR, media));

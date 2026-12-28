@@ -50,7 +50,9 @@ document.addEventListener("DOMContentLoaded", () => {
       shareBtn: "Paylaş",
       shareLabel: (title) => `Bu paylaşımı paylaş: ${title}`,
       shareCopied: "Paylaşım bağlantısı kopyalandı.",
-      copyOriginalLabel: "Paylaşımın aslının bağlantısını kopyala"
+      copyOriginalLabel: "Paylaşımın aslının bağlantısını kopyala",
+      videoBadge: "Video",
+      watchVideoLabel: (p) => `Videoyu ${p}'da izle`
     },
     en: {
       postCount: (n) => (n === 1 ? "1 post" : `${n} posts`),
@@ -72,7 +74,9 @@ document.addEventListener("DOMContentLoaded", () => {
       shareBtn: "Share",
       shareLabel: (title) => `Share this post: ${title}`,
       shareCopied: "Post link copied.",
-      copyOriginalLabel: "Copy link to the original post"
+      copyOriginalLabel: "Copy link to the original post",
+      videoBadge: "Video",
+      watchVideoLabel: (p) => `Watch the video on ${p}`
     }
   };
 
@@ -224,7 +228,32 @@ document.addEventListener("DOMContentLoaded", () => {
                 </button>`;
 
         let mediaHtml = "";
-        if (gallery.length === 1) {
+        const videoSrc = /^media\//.test(post.videoSrc || "") ? esc(post.videoSrc) : "";
+        if (videoSrc) {
+          mediaHtml = `
+                <div class="post-video">
+                  <video controls playsinline preload="none" poster="${gallery[0] || ""}" aria-label="${esc(t.videoBadge)}: ${title}">
+                    <source src="${videoSrc}" type="${videoSrc.endsWith(".webm") ? "video/webm" : "video/mp4"}" />
+                  </video>
+                  <span class="video-badge" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    ${t.videoBadge}
+                  </span>
+                </div>`;
+        } else if (post.isVideo && gallery.length >= 1 && directUrl !== "#") {
+          mediaHtml = `
+                <a href="${directUrl}" target="_blank" rel="noopener noreferrer" class="post-media-container is-video" aria-label="${esc(t.watchVideoLabel(platformName))}: ${title}">
+                  <img src="${gallery[0]}" alt="" class="post-media-img" loading="lazy" />
+                  <span class="video-badge" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    ${t.videoBadge}
+                  </span>
+                  <span class="post-media-overlay" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <span>${esc(t.watchVideoLabel(platformName))}</span>
+                  </span>
+                </a>`;
+        } else if (gallery.length === 1) {
           mediaHtml = slideButton(gallery[0], 0, 1);
         } else if (gallery.length > 1) {
           const dots = gallery
@@ -359,8 +388,19 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.addEventListener("click", () => sharePost(btn.dataset.postId));
     });
 
+    // Video: oynarken etiketi gizle; bir video başlayınca diğerlerini durdur.
+    document.querySelectorAll(".post-video video").forEach((video) => {
+      video.addEventListener("play", () => {
+        video.parentElement.classList.add("is-playing");
+        document.querySelectorAll(".post-video video").forEach((other) => {
+          if (other !== video && !other.paused) other.pause();
+        });
+      });
+      video.addEventListener("ended", () => video.parentElement.classList.remove("is-playing"));
+    });
+
     // Media click for Lightbox Modal
-    document.querySelectorAll(".post-media-container").forEach((container) => {
+    document.querySelectorAll(".post-media-container:not(.is-video)").forEach((container) => {
       container.addEventListener("click", () => {
         const mediaUrl = container.getAttribute("data-media-url");
         const title = decodeURIComponent(container.getAttribute("data-title") || "");
